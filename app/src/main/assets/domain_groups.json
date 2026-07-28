@@ -1,0 +1,543 @@
+{
+  "schemaVersion": 1,
+  "source": "NetGuardPro CloudGameBlocklist.kt @2026-07-07",
+  "verifiedAt": "2026-07-28",
+  "categories": [
+    {
+      "id": "video",
+      "name": "视频平台",
+      "groups": [
+        {
+          "id": "video_douyin",
+          "name": "抖音",
+          "defaultEnabled": true,
+          "domains": [
+            "*.douyin.com",
+            "douyin.com",
+            "*.iesdouyin.com",
+            "*.douyinvod.com",
+            "*.amemv.com",
+            "*.douyinstatic.com",
+            "*.douyinpic.com"
+          ]
+        },
+        {
+          "id": "video_kuaishou",
+          "name": "快手",
+          "defaultEnabled": true,
+          "domains": [
+            "*.kuaishou.com",
+            "kuaishou.com",
+            "*.kuaishou.cn",
+            "*.ksapisrv.com",
+            "*.gifshow.com",
+            "*.yximgs.com",
+            "*.kwaicdn.com"
+          ]
+        },
+        {
+          "id": "video_bilibili",
+          "name": "哔哩哔哩",
+          "defaultEnabled": true,
+          "domains": [
+            "*.bilibili.com",
+            "bilibili.com",
+            "*.bilibili.cn",
+            "*.bilibili.tv",
+            "*.bilivideo.com",
+            "*.hdslb.com",
+            "*.bilicdn1.com",
+            "*.b23.tv"
+          ]
+        },
+        {
+          "id": "video_iqiyi",
+          "name": "爱奇艺",
+          "defaultEnabled": true,
+          "domains": [
+            "*.iqiyi.com",
+            "iqiyi.com",
+            "*.iqiyipic.com",
+            "*.qiyi.com",
+            "*.qy.net",
+            "*.71.am"
+          ]
+        },
+        {
+          "id": "video_tencent",
+          "name": "腾讯视频",
+          "defaultEnabled": true,
+          "domains": [
+            "*.v.qq.com",
+            "v.qq.com",
+            "*.video.qq.com"
+          ]
+        },
+        {
+          "id": "video_youku",
+          "name": "优酷",
+          "defaultEnabled": true,
+          "domains": [
+            "*.youku.com",
+            "youku.com",
+            "*.ykimg.com",
+            "*.cibntv.net"
+          ]
+        },
+        {
+          "id": "video_mgtv",
+          "name": "芒果TV",
+          "defaultEnabled": true,
+          "domains": [
+            "*.mgtv.com",
+            "mgtv.com",
+            "*.hitv.com"
+          ]
+        },
+        {
+          "id": "video_xigua",
+          "name": "西瓜视频",
+          "defaultEnabled": true,
+          "domains": [
+            "*.ixigua.com",
+            "ixigua.com",
+            "*.ixiguavideo.com"
+          ]
+        },
+        {
+          "id": "video_huoshan",
+          "name": "火山小视频",
+          "defaultEnabled": true,
+          "domains": [
+            "*.huoshan.com",
+            "huoshan.com",
+            "*.huoshanimg.com"
+          ]
+        },
+        {
+          "id": "video_haokan",
+          "name": "好看视频",
+          "defaultEnabled": true,
+          "domains": [
+            "*.haokan.baidu.com",
+            "haokan.baidu.com"
+          ]
+        },
+        {
+          "id": "video_pipix",
+          "name": "皮皮虾",
+          "defaultEnabled": true,
+          "domains": [
+            "*.pipix.com",
+            "pipix.com"
+          ]
+        },
+        {
+          "id": "video_sohu",
+          "name": "搜狐视频",
+          "defaultEnabled": true,
+          "domains": [
+            "tv.sohu.com",
+            "*.tv.sohu.com"
+          ]
+        },
+        {
+          "id": "video_letv",
+          "name": "乐视视频",
+          "defaultEnabled": true,
+          "domains": [
+            "*.le.com",
+            "le.com",
+            "*.letv.com",
+            "letv.com"
+          ]
+        },
+        {
+          "id": "video_pptv",
+          "name": "PPTV",
+          "defaultEnabled": true,
+          "domains": [
+            "*.pptv.com",
+            "pptv.com",
+            "*.pplive.com"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cloudgame",
+      "name": "云游戏",
+      "groups": [
+        {
+          "id": "cg_tencent_start",
+          "name": "腾讯START",
+          "defaultEnabled": true,
+          "domains": [
+            "*.start.qq.com",
+            "start.qq.com"
+          ]
+        },
+        {
+          "id": "cg_netease",
+          "name": "网易",
+          "defaultEnabled": true,
+          "domains": [
+            "*.cg.163.com",
+            "cg.163.com",
+            "*.game.163.com"
+          ],
+          "note": "*.game.163.com 覆盖网易游戏总站，不止云游戏"
+        },
+        {
+          "id": "cg_migu",
+          "name": "咪咕快游",
+          "defaultEnabled": true,
+          "domains": [
+            "*.miguplay.cn",
+            "miguplay.cn",
+            "*.migucloud.cn"
+          ]
+        },
+        {
+          "id": "cg_tianyi",
+          "name": "天翼",
+          "defaultEnabled": true,
+          "domains": [
+            "*.cg.189.cn",
+            "cg.189.cn",
+            "*.cloudgame.189.cn"
+          ]
+        },
+        {
+          "id": "cg_mihoyo",
+          "name": "米哈云游",
+          "defaultEnabled": true,
+          "domains": [
+            "*.mihoyo.com",
+            "mihoyo.com",
+            "mhyy.mihoyo.com",
+            "*.mihayou.com",
+            "mihayou.com",
+            "*.genshinimpact.com",
+            "genshinimpact.com",
+            "*.hoyoverse.com",
+            "hoyoverse.com"
+          ],
+          "note": "拦截米哈游全部游戏（原神、崩坏系列等），不止云游戏"
+        },
+        {
+          "id": "cg_gloud",
+          "name": "格来云",
+          "defaultEnabled": true,
+          "domains": [
+            "*.gloud.cn",
+            "gloud.cn"
+          ]
+        },
+        {
+          "id": "cg_shunwang",
+          "name": "顺网",
+          "defaultEnabled": true,
+          "domains": [
+            "*.swjoy.com",
+            "swjoy.com"
+          ]
+        },
+        {
+          "id": "cg_dalong",
+          "name": "达龙",
+          "defaultEnabled": true,
+          "domains": [
+            "*.dalongyun.com",
+            "dalongyun.com"
+          ]
+        },
+        {
+          "id": "cg_suile",
+          "name": "随乐游",
+          "defaultEnabled": true,
+          "domains": [
+            "*.suileyou.com",
+            "suileyou.com"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "novel",
+      "name": "小说",
+      "groups": [
+        {
+          "id": "novel_qidian",
+          "name": "起点",
+          "defaultEnabled": true,
+          "domains": [
+            "*.qidian.com",
+            "qidian.com",
+            "*.qdmm.com"
+          ]
+        },
+        {
+          "id": "novel_fanqie",
+          "name": "番茄",
+          "defaultEnabled": true,
+          "domains": [
+            "*.fanqienovel.com",
+            "fanqienovel.com",
+            "*.fqnovel.com"
+          ]
+        },
+        {
+          "id": "novel_jjwxc",
+          "name": "晋江",
+          "defaultEnabled": true,
+          "domains": [
+            "*.jjwxc.net",
+            "jjwxc.net",
+            "*.jjwxc.com"
+          ]
+        },
+        {
+          "id": "novel_faloo",
+          "name": "飞卢",
+          "defaultEnabled": true,
+          "domains": [
+            "*.faloo.com",
+            "faloo.com"
+          ]
+        },
+        {
+          "id": "novel_shuqi",
+          "name": "书旗",
+          "defaultEnabled": true,
+          "domains": [
+            "*.shuqi.com",
+            "shuqi.com",
+            "*.shuqiread.com",
+            "shuqiread.com"
+          ]
+        },
+        {
+          "id": "novel_zhangyue",
+          "name": "掌阅",
+          "defaultEnabled": true,
+          "domains": [
+            "*.ireader.com",
+            "ireader.com",
+            "*.zhangyue.com",
+            "*.ireader.com.cn",
+            "ireader.com.cn"
+          ]
+        },
+        {
+          "id": "novel_hongxiu",
+          "name": "红袖",
+          "defaultEnabled": true,
+          "domains": [
+            "*.hongxiu.com",
+            "hongxiu.com"
+          ]
+        },
+        {
+          "id": "novel_xxsy",
+          "name": "潇湘书院",
+          "defaultEnabled": true,
+          "domains": [
+            "*.xxsy.net",
+            "xxsy.net"
+          ]
+        },
+        {
+          "id": "novel_sfacg",
+          "name": "菠萝包",
+          "defaultEnabled": true,
+          "domains": [
+            "*.sfacg.com",
+            "sfacg.com"
+          ]
+        },
+        {
+          "id": "novel_17k",
+          "name": "17K",
+          "defaultEnabled": true,
+          "domains": [
+            "*.17k.com",
+            "17k.com",
+            "*.17k.net"
+          ]
+        },
+        {
+          "id": "novel_zongheng",
+          "name": "纵横",
+          "defaultEnabled": true,
+          "domains": [
+            "*.zongheng.com",
+            "zongheng.com",
+            "*.zongheng.net"
+          ]
+        },
+        {
+          "id": "novel_heiyan",
+          "name": "黑岩",
+          "defaultEnabled": true,
+          "domains": [
+            "*.heiyan.com",
+            "heiyan.com"
+          ]
+        },
+        {
+          "id": "novel_ciweimao",
+          "name": "刺猬猫",
+          "defaultEnabled": true,
+          "domains": [
+            "*.ciweimao.com",
+            "ciweimao.com",
+            "*.ciweimao.cn"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "comic",
+      "name": "动漫",
+      "groups": [
+        {
+          "id": "comic_bilibili",
+          "name": "哔哩哔哩漫画",
+          "defaultEnabled": true,
+          "domains": [
+            "*.bilicomic.com",
+            "bilicomic.com",
+            "*.manga.bilibili.com",
+            "*.bilicomics.com",
+            "bilicomics.com"
+          ]
+        },
+        {
+          "id": "comic_kuaikan",
+          "name": "快看漫画",
+          "defaultEnabled": true,
+          "domains": [
+            "*.kuaikanmanhua.com",
+            "kuaikanmanhua.com",
+            "*.kkmh.com",
+            "kkmh.com"
+          ]
+        },
+        {
+          "id": "comic_tencent",
+          "name": "腾讯动漫",
+          "defaultEnabled": true,
+          "domains": [
+            "*.ac.qq.com",
+            "ac.qq.com"
+          ]
+        },
+        {
+          "id": "comic_dmzj",
+          "name": "动漫之家",
+          "defaultEnabled": true,
+          "domains": [
+            "*.dmzj.com",
+            "dmzj.com",
+            "*.idmzj.com",
+            "idmzj.com"
+          ]
+        },
+        {
+          "id": "comic_manhuatai",
+          "name": "漫画台",
+          "defaultEnabled": true,
+          "domains": [
+            "*.manhuatai.com",
+            "manhuatai.com"
+          ]
+        },
+        {
+          "id": "comic_dongman",
+          "name": "咚漫",
+          "defaultEnabled": true,
+          "domains": [
+            "*.dongmanmanhua.cn",
+            "dongmanmanhua.cn"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "webgame",
+      "name": "网页游戏",
+      "groups": [
+        {
+          "id": "wg_4399",
+          "name": "4399",
+          "defaultEnabled": true,
+          "domains": [
+            "*.4399.com",
+            "4399.com",
+            "*.4399.cn"
+          ]
+        },
+        {
+          "id": "wg_7k7k",
+          "name": "7K7K",
+          "defaultEnabled": true,
+          "domains": [
+            "*.7k7k.com",
+            "7k7k.com"
+          ]
+        },
+        {
+          "id": "wg_2144",
+          "name": "2144",
+          "defaultEnabled": true,
+          "domains": [
+            "*.2144.cn",
+            "2144.cn"
+          ]
+        },
+        {
+          "id": "wg_37",
+          "name": "三七互娱",
+          "defaultEnabled": true,
+          "domains": [
+            "*.37.com",
+            "37.com"
+          ]
+        },
+        {
+          "id": "wg_youzu",
+          "name": "游族",
+          "defaultEnabled": true,
+          "domains": [
+            "*.youzu.com",
+            "youzu.com"
+          ]
+        },
+        {
+          "id": "wg_51",
+          "name": "51游戏",
+          "defaultEnabled": true,
+          "domains": [
+            "*.51.com"
+          ]
+        },
+        {
+          "id": "wg_kaixin",
+          "name": "开心网",
+          "defaultEnabled": true,
+          "domains": [
+            "*.kaixin001.com"
+          ]
+        }
+      ]
+    }
+  ],
+  "discoveryKeywords": [
+    "webgame",
+    "novel",
+    "manhua",
+    "cloudgame",
+    "云游戏"
+  ]
+}

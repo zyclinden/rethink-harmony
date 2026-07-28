@@ -54,11 +54,6 @@ class BootStartWorker(context: Context, params: WorkerParameters) :
             return Result.success()
         }
 
-        if (!VpnController.state().activationRequested) {
-            Logger.i(LOG_TAG_VPN, "vpn not active before shutdown, skipping boot start, event $eventType")
-            return Result.success()
-        }
-
         // If always-on is enabled the OS is expected to bring the VPN up on its own.
         if (VpnController.isAlwaysOn(applicationContext)) {
             Logger.i(LOG_TAG_VPN, "always-on vpn enabled, OS should take care, $eventType")

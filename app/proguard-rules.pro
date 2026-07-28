@@ -72,6 +72,9 @@
 -keepattributes *Annotation*
 -keep class com.google.gson.** { *; }
 -keep class com.celzero.bravedns.data.FileTag { *; }
+# DomainGroupManager parses assets/domain_groups.json by field name, so its nested DTOs must
+# keep their names or every field deserializes to null and the bundled groups vanish
+-keep class com.celzero.bravedns.service.DomainGroupManager$* { *; }
 
 # If you keep the line number information, uncomment this to
 # hide the original source file name.

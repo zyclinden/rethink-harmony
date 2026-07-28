@@ -87,5 +87,6 @@ class RethinkDnsApplicationPlay : Application() {
         get<WorkScheduler>().scheduleDataUsageJob()
         get<WorkScheduler>().schedulePurgeConnectionsLog()
         get<WorkScheduler>().schedulePurgeConsoleLogs()
+        get<WorkScheduler>().scheduleVpnGuardJob()
     }
 }

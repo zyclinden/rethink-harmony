@@ -2,15 +2,16 @@ name: 🫣 Android CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "feature/**" ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      VARIANT: assembleWebsiteFullDebug
+      VARIANT: assembleFdroidFullDebug
     steps:
     - name: 🥏 Checkout
       uses: actions/checkout@v6
@@ -24,14 +25,14 @@ jobs:
       run: chmod +x gradlew
     - name: 🎪 Secrets
       if: success()
-      # TODO: override iff it doesn't exist
-      # developers.google.com/android/guides/google-services-plugin#adding_the_json_file
       run: |
         mkdir -p app/src/debug
         echo "${GSCV_TEST_JSON}" > app/src/debug/google-services.json
-        # expected: l:29 w:45 m:691
         wc -lwm app/src/debug/google-services.json
-        if [ -z "$GSCV_TEST_JSON" ]; then
+        # Prefer fdroid for Harmony / China builds (no GMS). Fall back to website only when secrets exist.
+        if [ -n "$GSCV_TEST_JSON" ]; then
+          echo "VARIANT=assembleWebsiteFullDebug" >> "$GITHUB_ENV"
+        else
           echo "VARIANT=assembleFdroidFullDebug" >> "$GITHUB_ENV"
         fi
       env:
@@ -46,3 +47,23 @@ jobs:
           --warning-mode all
       env:
         VARIANT: ${{ env.VARIANT }}
+    - name: 📦 Locate APK
+      if: success()
+      run: |
+        find "$PWD/app/build/outputs/apk" -type f -iname '*.apk' || true
+        APKFILE=$(find "$PWD/app/build/outputs/apk" -type f -iname '*.apk' | head -n 1)
+        if [ -z "$APKFILE" ] || [ ! -f "$APKFILE" ]; then
+          echo "::error::APK not found"
+          exit 1
+        fi
+        echo "APK=$APKFILE" >> "$GITHUB_ENV"
+        echo "Found APK: $APKFILE ($(stat -c%s "$APKFILE") bytes)"
+    - name: 📜 Upload APK
+      if: success()
+      uses: actions/upload-artifact@v7
+      with:
+        name: rethink-harmony-${{ github.sha }}
+        path: app/build/outputs/apk/**/*.apk
+        if-no-files-found: error
+        retention-days: 14
+        compression-level: 9

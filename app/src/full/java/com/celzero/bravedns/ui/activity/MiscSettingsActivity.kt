@@ -31,20 +31,16 @@ import android.os.Bundle
 import android.os.LocaleList
 import android.provider.Settings
 import android.text.InputType
-import android.view.Gravity
 import android.view.View
 import android.widget.CompoundButton
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.AppCompatEditText
-import androidx.appcompat.widget.AppCompatTextView
 import androidx.biometric.BiometricManager
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -61,6 +57,7 @@ import com.celzero.bravedns.database.RefreshDatabase
 import com.celzero.bravedns.database.Severity
 import com.celzero.bravedns.databinding.ActivityMiscSettingsBinding
 import com.celzero.bravedns.net.go.GoVpnAdapter
+import com.celzero.bravedns.service.AppLockManager
 import com.celzero.bravedns.service.EventLogger
 import com.celzero.bravedns.service.PersistentState
 import com.celzero.bravedns.service.VpnController
@@ -74,7 +71,6 @@ import com.celzero.bravedns.util.Constants
 import com.celzero.bravedns.util.FirebaseErrorReporting
 import com.celzero.bravedns.util.FirebaseErrorReporting.TOKEN_LENGTH
 import com.celzero.bravedns.util.FirebaseErrorReporting.TOKEN_REGENERATION_PERIOD_DAYS
-import com.celzero.bravedns.util.NotificationActionType
 import com.celzero.bravedns.util.PcapMode
 import com.celzero.bravedns.util.SnackbarHelper
 import com.celzero.bravedns.util.Themes
@@ -110,6 +106,7 @@ class MiscSettingsActivity : BaseActivity(R.layout.activity_misc_settings) {
     private val appConfig by inject<AppConfig>()
     private val rdb by inject<RefreshDatabase>()
     private val eventLogger by inject<EventLogger>()
+    private val appLockManager by inject<AppLockManager>()
 
     private var isThemeChanged: Boolean = false
     private var isHandlingBubbleToggle: Boolean = false
@@ -310,39 +307,7 @@ class MiscSettingsActivity : BaseActivity(R.layout.activity_misc_settings) {
 
         displayPcapUi()
         displayAppThemeUi()
-        displayNotificationActionUi()
         setupTokenUi()
-    }
-
-    private fun displayNotificationActionUi() {
-        b.settingsActivityNotificationRl.isEnabled = true
-        when (
-            NotificationActionType.getNotificationActionType(persistentState.notificationActionType)
-        ) {
-            NotificationActionType.PAUSE_STOP -> {
-                b.genSettingsNotificationDesc.text =
-                    getString(
-                        R.string.settings_notification_desc,
-                        getString(R.string.settings_notification_desc1)
-                    )
-            }
-
-            NotificationActionType.DNS_FIREWALL -> {
-                b.genSettingsNotificationDesc.text =
-                    getString(
-                        R.string.settings_notification_desc,
-                        getString(R.string.settings_notification_desc2)
-                    )
-            }
-
-            NotificationActionType.NONE -> {
-                b.genSettingsNotificationDesc.text =
-                    getString(
-                        R.string.settings_notification_desc,
-                        getString(R.string.settings_notification_desc3)
-                    )
-            }
-        }
     }
 
     private fun showFileCreationErrorToast() {
@@ -604,15 +569,6 @@ class MiscSettingsActivity : BaseActivity(R.layout.activity_misc_settings) {
             showThemeDialog()
         }
 
-        // Ideally this property should be part of VPN category / section.
-        // As of now the VPN section will be disabled when the
-        // VPN is in lockdown mode.
-        // TODO - Find a way to place this property to place in correct section.
-        b.settingsActivityNotificationRl.setOnClickListener {
-            enableAfterDelay(TimeUnit.SECONDS.toMillis(1L), b.settingsActivityNotificationRl)
-            showNotificationActionDialog()
-        }
-
         b.settingsActivityAppNotificationPersistentRl.setOnClickListener {
             b.settingsActivityAppNotificationPersistentSwitch.isChecked =
                 !b.settingsActivityAppNotificationPersistentSwitch.isChecked
@@ -661,11 +617,19 @@ class MiscSettingsActivity : BaseActivity(R.layout.activity_misc_settings) {
             logEvent("Auto start on boot set to $b")
         }
 
-        b.settingsTaskerRl.setOnClickListener {
-            showAppTriggerPackageDialog(this , onPackageSet = { packageName ->
-                persistentState.appTriggerPackages = packageName
-                logEvent("App trigger package set to $packageName")
-            })
+        b.appLockChangePasswordRl.setOnClickListener {
+            enableAfterDelay(CLICK_DELAY_SHORT_MS, b.appLockChangePasswordRl)
+            handleChangePassword()
+        }
+
+        b.appLockDisablePasswordRl.setOnClickListener {
+            enableAfterDelay(CLICK_DELAY_SHORT_MS, b.appLockDisablePasswordRl)
+            handleDisablePassword()
+        }
+
+        b.appLockExitAppRl.setOnClickListener {
+            enableAfterDelay(CLICK_DELAY_SHORT_MS, b.appLockExitAppRl)
+            handleExitApp()
         }
 
         b.settingsIpInfoRl.setOnClickListener {
@@ -999,63 +963,7 @@ class MiscSettingsActivity : BaseActivity(R.layout.activity_misc_settings) {
           }
       }
 
-      fun showAppTriggerPackageDialog(context: Context, onPackageSet: (String) -> Unit) {
-          val editText = AppCompatEditText(context).apply {
-              hint = context.getString(R.string.adv_tasker_dialog_edit_hint)
-              inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-              setHorizontallyScrolling(true)
-              if (persistentState.appTriggerPackages.isNotEmpty()) {
-                  setText(persistentState.appTriggerPackages)
-              }
-              setPadding(50, 40, 50, 40)
-              gravity = Gravity.TOP or Gravity.START
-              android.R.style.Widget_Material_EditText
-          }
-
-          val selectableTextView = AppCompatTextView(context).apply {
-              text = context.getString(R.string.adv_tasker_dialog_msg)
-              setTextIsSelectable(true)
-              setPadding(50, 40, 50, 0)
-              textSize = 16f
-          }
-
-          val instructionsTextView = AppCompatTextView(context).apply {
-              text = context.getString(R.string.adv_tasker_dialog_instructions)
-              setTextIsSelectable(true)
-              setPadding(50, 40, 50, 0)
-              textSize = 16f
-          }
-
-          // add a LinearLayout as the single child of the ScrollView, then add the text view and
-          // edit text to the LinearLayout.
-          val linearLayout = LinearLayout(context).apply {
-              orientation = LinearLayout.VERTICAL
-              addView(selectableTextView)
-              addView(editText)
-              addView(instructionsTextView)
-          }
-
-          val scrollView = ScrollView(context).apply {
-              setPadding(40, 10, 40, 0)
-              addView(linearLayout)
-          }
-
-          AlertDialog.Builder(context)
-              .setTitle(context.getString(R.string.adv_taster_title))
-              .setView(scrollView)
-              .setPositiveButton(context.getString(R.string.lbl_save)) { dialog, _ ->
-                  val pkgName = editText.text.toString().trim()
-                  if (pkgName.isNotEmpty()) {
-                      onPackageSet(pkgName)
-                  }
-                  dialog.dismiss()
-              }
-              .setNegativeButton(context.getString(R.string.lbl_cancel)) { dialog, _ -> dialog.cancel() }
-              .show()
-      }
-
-
-    private fun Context.isDarkThemeOn(): Boolean {
+      private fun Context.isDarkThemeOn(): Boolean {
         return resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
                 Configuration.UI_MODE_NIGHT_YES
     }
@@ -1129,55 +1037,63 @@ class MiscSettingsActivity : BaseActivity(R.layout.activity_misc_settings) {
         recreate()
     }
 
-    private fun showNotificationActionDialog() {
-        val alertBuilder = MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
-        alertBuilder.setTitle(getString(R.string.settings_notification_dialog_title))
-        val items =
-            arrayOf(
-                getString(R.string.settings_notification_dialog_option_1),
-                getString(R.string.settings_notification_dialog_option_2),
-                getString(R.string.settings_notification_dialog_option_3)
-            )
-        val checkedItem = persistentState.notificationActionType
-        alertBuilder.setSingleChoiceItems(items, checkedItem) { dialog, which ->
-            dialog.dismiss()
-            if (persistentState.notificationActionType == which) {
-                return@setSingleChoiceItems
-            }
-
-            when (NotificationActionType.getNotificationActionType(which)) {
-                NotificationActionType.PAUSE_STOP -> {
-                    b.genSettingsNotificationDesc.text =
-                        getString(
-                            R.string.settings_notification_desc,
-                            getString(R.string.settings_notification_desc1)
-                        )
-                    persistentState.notificationActionType =
-                        NotificationActionType.PAUSE_STOP.action
-                }
-
-                NotificationActionType.DNS_FIREWALL -> {
-                    b.genSettingsNotificationDesc.text =
-                        getString(
-                            R.string.settings_notification_desc,
-                            getString(R.string.settings_notification_desc2)
-                        )
-                    persistentState.notificationActionType =
-                        NotificationActionType.DNS_FIREWALL.action
-                }
-
-                NotificationActionType.NONE -> {
-                    b.genSettingsNotificationDesc.text =
-                        getString(
-                            R.string.settings_notification_desc,
-                            getString(R.string.settings_notification_desc3)
-                        )
-                    persistentState.notificationActionType = NotificationActionType.NONE.action
-                }
-            }
-            logEvent("Notification action type set to ${NotificationActionType.getNotificationActionType(which)}")
+    // prompts for the app-lock PIN (when one is set) before running [action]; used to gate the
+    // change/disable password and exit-app rows below
+    private fun requireAppLockPinThen(action: () -> Unit) {
+        if (!appLockManager.isSet()) {
+            action()
+            return
         }
-        alertBuilder.create().show()
+
+        val editText = AppCompatEditText(this).apply {
+            hint = getString(R.string.app_lock_pin_hint)
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            setPadding(50, 40, 50, 40)
+        }
+
+        MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
+            .setTitle(getString(R.string.app_lock_title))
+            .setView(editText)
+            .setPositiveButton(getString(R.string.app_lock_unlock)) { dialog, _ ->
+                val pin = editText.text?.toString().orEmpty()
+                dialog.dismiss()
+                if (appLockManager.verify(pin)) {
+                    action()
+                } else {
+                    showToastUiCentered(this, getString(R.string.app_lock_err_wrong_pin), Toast.LENGTH_SHORT)
+                }
+            }
+            .setNegativeButton(getString(R.string.lbl_cancel)) { dialog, _ -> dialog.cancel() }
+            .show()
+    }
+
+    private fun handleChangePassword() {
+        requireAppLockPinThen {
+            startActivity(Intent(this, AppLockSetupActivity::class.java))
+            logEvent("App lock password change requested")
+        }
+    }
+
+    private fun handleDisablePassword() {
+        if (!appLockManager.isSet()) {
+            showToastUiCentered(this, getString(R.string.app_lock_already_disabled), Toast.LENGTH_SHORT)
+            return
+        }
+        requireAppLockPinThen {
+            appLockManager.clear()
+            persistentState.appLockEnabled = false
+            LauncherSwitcher.switchLauncherAlias(applicationContext, HOME_ALIAS, APP_LOCK_ALIAS)
+            showToastUiCentered(this, getString(R.string.app_lock_disable_password_toast), Toast.LENGTH_SHORT)
+            logEvent("App lock password disabled")
+        }
+    }
+
+    private fun handleExitApp() {
+        requireAppLockPinThen {
+            logEvent("App exit requested from settings")
+            VpnController.stop("misc_settings_exit", this)
+            finishAndRemoveTask()
+        }
     }
 
     fun setFirebaseUserId(token: String) {

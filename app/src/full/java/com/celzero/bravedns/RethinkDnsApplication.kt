@@ -23,6 +23,7 @@ import android.os.StrictMode
 import com.celzero.bravedns.scheduler.EnhancedBugReport
 import com.celzero.bravedns.scheduler.ScheduleManager
 import com.celzero.bravedns.scheduler.WorkScheduler
+import com.celzero.bravedns.service.DomainGroupManager
 import com.celzero.bravedns.util.FirebaseErrorReporting
 import com.celzero.bravedns.util.GlobalExceptionHandler
 import com.celzero.bravedns.util.GoReportingHandler
@@ -65,6 +66,10 @@ class RethinkDnsApplication : Application() {
             EnhancedBugReport.reportTombstonesToFirebaseOnStartup(appCtx)
         }
 
+        appScope.launch(Dispatchers.IO) {
+            DomainGroupManager.seedDefaults(appCtx)
+        }
+
         turnOnStrictMode()
 
         appScope.launch {
@@ -80,6 +85,7 @@ class RethinkDnsApplication : Application() {
         get<WorkScheduler>().scheduleDataUsageJob()
         get<WorkScheduler>().schedulePurgeConnectionsLog()
         get<WorkScheduler>().schedulePurgeConsoleLogs()
+        get<WorkScheduler>().scheduleVpnGuardJob()
     }
 
     private fun turnOnStrictMode() {

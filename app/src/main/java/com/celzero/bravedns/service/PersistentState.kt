@@ -176,10 +176,10 @@ class PersistentState(context: Context) : SimpleKrate(context), KoinComponent {
     // default: false
     var allowBypass by booleanPref("allow_bypass").withDefault<Boolean>(false)
 
-    // user set among AppConfig.DnsType enum; RETHINK_REMOTE is default which is Rethink-DoH
+    // user set among AppConfig.DnsType enum; System DNS is default for China / Harmony builds
     var dnsType by
         intPref("dns_type")
-            .withDefault<Int>(AppConfig.DnsType.RETHINK_REMOTE.type)
+            .withDefault<Int>(AppConfig.DnsType.SYSTEM_DNS.type)
 
     // whether the app must attempt to startup on reboot if it was running before shutdown
     var prefAutoStartBootUp by booleanPref("auto_start_on_boot").withDefault<Boolean>(true)
@@ -301,8 +301,12 @@ class PersistentState(context: Context) : SimpleKrate(context), KoinComponent {
     // enable dns alg
     var enableDnsAlg by booleanPref("dns_alg").withDefault<Boolean>(false)
 
-    // default dns url
-    var defaultDnsUrl by stringPref("default_dns_query").withDefault<String>(Constants.DEFAULT_DNS_LIST[1].url)
+    // schema version of assets/domain_groups.json whose default groups have been seeded; 0 means
+    // never seeded
+    var domainGroupsSeededVersion by intPref("domain_groups_seeded_version").withDefault<Int>(0)
+
+    // default dns url (empty = System DNS fallback path uses 223.5.5.5 bootstrap)
+    var defaultDnsUrl by stringPref("default_dns_query").withDefault<String>("")
 
     // packet capture type
     var pcapMode by intPref("pcap_mode").withDefault<Int>(PcapMode.NONE.id)
@@ -764,4 +768,7 @@ class PersistentState(context: Context) : SimpleKrate(context), KoinComponent {
     var blockDnsForUnknownApp by booleanPref("block_dns_for_unknown_app").withDefault<Boolean>(false)
 
     var showRethinkBlockNotification by booleanPref("show_rethink_block_notification").withDefault<Boolean>(true)
+
+    // whether the user has configured an app-lock password/PIN (AppLockManager)
+    var appLockEnabled by booleanPref("app_lock_enabled").withDefault<Boolean>(false)
 }

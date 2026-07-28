@@ -16,19 +16,16 @@
 package com.celzero.bravedns.ui.activity
 
 import android.app.Activity
-import android.app.AlertDialog
-import android.content.Context
 import android.os.Bundle
 import android.view.View
 import android.widget.CompoundButton
 import android.widget.TextView
-import androidx.test.core.app.ApplicationProvider
 import com.celzero.bravedns.R
 import com.celzero.bravedns.data.AppConfig
 import com.celzero.bravedns.database.RefreshDatabase
+import com.celzero.bravedns.service.AppLockManager
 import com.celzero.bravedns.service.EventLogger
 import com.celzero.bravedns.service.PersistentState
-import com.celzero.bravedns.util.NotificationActionType
 import com.celzero.bravedns.util.PcapMode
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -70,7 +67,7 @@ import org.robolectric.shadows.ShadowLooper
  *  - Saving & restoring instance state (isThemeChanged flag)
  *  - Back-press behaviour with and without a pending theme change
  *  - Every toggle switch: RL-click delegation and PersistentState side-effects
- *  - Dialog creation / dismissal (PCAP, Theme, Notification, GoLogger, Tasker)
+ *  - Dialog creation / dismissal (PCAP, Theme, GoLogger)
  *  - Guard against dialog creation after the activity is finishing/destroyed
  *  - Lifecycle-safe IO: tombstone switch triggers rdb.refresh() in lifecycleScope
  *  - onResume notification / bubble sections at API 28
@@ -89,6 +86,7 @@ class MiscSettingsActivityRobolectricTest : KoinTest {
     private lateinit var mockAppConfig: AppConfig
     private lateinit var mockRdb: RefreshDatabase
     private lateinit var mockEventLogger: EventLogger
+    private lateinit var mockAppLockManager: AppLockManager
 
     private val testDispatcher = UnconfinedTestDispatcher()
 
@@ -104,12 +102,12 @@ class MiscSettingsActivityRobolectricTest : KoinTest {
         mockAppConfig       = mockk(relaxed = true)
         mockRdb             = mockk(relaxed = true)
         mockEventLogger     = mockk(relaxed = true)
+        mockAppLockManager  = mockk(relaxed = true)
 
         // Provide just enough stubs so initView() succeeds without crashes
         every { mockPersistentState.theme }                         returns 0
         every { mockPersistentState.logsEnabled }                   returns false
         every { mockPersistentState.pcapMode }                      returns PcapMode.NONE.id
-        every { mockPersistentState.notificationActionType }        returns NotificationActionType.PAUSE_STOP.action
         every { mockPersistentState.biometricAuthType }             returns 0
         every { mockPersistentState.prefAutoStartBootUp }           returns false
         every { mockPersistentState.downloadIpInfo }                returns false
@@ -121,8 +119,8 @@ class MiscSettingsActivityRobolectricTest : KoinTest {
         every { mockPersistentState.goLoggerLevel }                 returns 4L
         every { mockPersistentState.firebaseUserToken }             returns "test-token"
         every { mockPersistentState.firebaseUserTokenTimestamp }    returns System.currentTimeMillis()
-        every { mockPersistentState.appTriggerPackages }            returns ""
         every { mockPersistentState.shouldRequestNotificationPermission } returns false
+        every { mockAppLockManager.isSet() }                        returns false
 
         coEvery { mockRdb.refresh(any()) } just Runs
 
@@ -132,6 +130,7 @@ class MiscSettingsActivityRobolectricTest : KoinTest {
                 single<AppConfig>       { mockAppConfig }
                 single<RefreshDatabase> { mockRdb }
                 single<EventLogger>     { mockEventLogger }
+                single<AppLockManager>  { mockAppLockManager }
             })
         }
 
@@ -567,20 +566,6 @@ class MiscSettingsActivityRobolectricTest : KoinTest {
     }
 
     @Test
-    fun notificationRl_click_createsAlertDialog() {
-        try {
-            val activity = buildAndStartActivity() ?: return
-            ShadowAlertDialog.reset()
-            val rl = activity.findViewById<View>(R.id.settings_activity_notification_rl) ?: return
-            rl.performClick()
-            ShadowLooper.idleMainLooper()
-            assertNotNull("Notification RL click must show a dialog", ShadowAlertDialog.getLatestAlertDialog())
-        } catch (e: Exception) {
-            assertTrue("Resource error acceptable: ${e.message}", isExpectedResourceError(e))
-        }
-    }
-
-    @Test
     fun goLogRl_click_createsAlertDialog() {
         try {
             val activity = buildAndStartActivity() ?: return
@@ -589,54 +574,6 @@ class MiscSettingsActivityRobolectricTest : KoinTest {
             rl.performClick()
             ShadowLooper.idleMainLooper()
             assertNotNull("GoLog RL click must show a dialog", ShadowAlertDialog.getLatestAlertDialog())
-        } catch (e: Exception) {
-            assertTrue("Resource error acceptable: ${e.message}", isExpectedResourceError(e))
-        }
-    }
-
-    @Test
-    fun taskerRl_click_createsAlertDialog() {
-        try {
-            val activity = buildAndStartActivity() ?: return
-            ShadowAlertDialog.reset()
-            val rl = activity.findViewById<View>(R.id.settings_tasker_rl) ?: return
-            rl.performClick()
-            ShadowLooper.idleMainLooper()
-            assertNotNull("Tasker RL click must show a dialog", ShadowAlertDialog.getLatestAlertDialog())
-        } catch (e: Exception) {
-            assertTrue("Resource error acceptable: ${e.message}", isExpectedResourceError(e))
-        }
-    }
-
-    @Test
-    fun showAppTriggerPackageDialog_isDisplayed() {
-        val context: Context = ApplicationProvider.getApplicationContext()
-        try {
-            val activity = buildAndStartActivity() ?: return
-            ShadowAlertDialog.reset()
-            activity.showAppTriggerPackageDialog(context) { }
-            ShadowLooper.idleMainLooper()
-            val dialog = ShadowAlertDialog.getLatestAlertDialog()
-            assertNotNull("showAppTriggerPackageDialog must create a dialog", dialog)
-            assertTrue("Dialog must be showing", dialog!!.isShowing)
-        } catch (e: Exception) {
-            assertTrue("Resource error acceptable: ${e.message}", isExpectedResourceError(e))
-        }
-    }
-
-    @Test
-    fun showAppTriggerPackageDialog_negativeButton_doesNotTriggerCallback() {
-        val context: Context = ApplicationProvider.getApplicationContext()
-        var callbackInvoked = false
-        try {
-            val activity = buildAndStartActivity() ?: return
-            ShadowAlertDialog.reset()
-            activity.showAppTriggerPackageDialog(context) { callbackInvoked = true }
-            ShadowLooper.idleMainLooper()
-            val dialog = ShadowAlertDialog.getLatestAlertDialog() ?: return
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.performClick()
-            ShadowLooper.idleMainLooper()
-            assertFalse("Negative button must not invoke callback", callbackInvoked)
         } catch (e: Exception) {
             assertTrue("Resource error acceptable: ${e.message}", isExpectedResourceError(e))
         }
@@ -687,21 +624,6 @@ class MiscSettingsActivityRobolectricTest : KoinTest {
     // =====================================================================================
     // 7. onResume – notification & bubble sections at API 28
     // =====================================================================================
-
-    @Test
-    fun onResume_api28_notificationSectionIsHidden() {
-        try {
-            val activity = buildAndStartActivity() ?: return
-            activity.findViewById<View>(R.id.settings_activity_app_notification_rl)?.let {
-                assertEquals("Notification RL must be GONE at API 28", View.GONE, it.visibility)
-            }
-            activity.findViewById<View>(R.id.divider_notification)?.let {
-                assertEquals("Notification divider must be GONE at API 28", View.GONE, it.visibility)
-            }
-        } catch (e: Exception) {
-            assertTrue("Resource error acceptable: ${e.message}", isExpectedResourceError(e))
-        }
-    }
 
     @Test
     fun onResume_api28_bubbleSectionIsHidden() {
@@ -769,49 +691,6 @@ class MiscSettingsActivityRobolectricTest : KoinTest {
             val activity = buildAndStartActivity() ?: return
             val desc = activity.findViewById<TextView>(R.id.settings_activity_pcap_desc) ?: return
             assertEquals(activity.getString(R.string.settings_pcap_dialog_option_3), desc.text.toString())
-        } catch (e: Exception) {
-            assertTrue("Resource error acceptable: ${e.message}", isExpectedResourceError(e))
-        }
-    }
-
-    // =====================================================================================
-    // 10. displayNotificationActionUi – text reflects persisted action type
-    // =====================================================================================
-
-    @Test
-    fun displayNotificationActionUi_pauseStop_showsDesc1() {
-        every { mockPersistentState.notificationActionType } returns NotificationActionType.PAUSE_STOP.action
-        try {
-            val activity = buildAndStartActivity() ?: return
-            val desc = activity.findViewById<TextView>(R.id.gen_settings_notification_desc) ?: return
-            val desc1 = activity.getString(R.string.settings_notification_desc1)
-            assertTrue("PAUSE_STOP desc must contain '$desc1'", desc.text.contains(desc1))
-        } catch (e: Exception) {
-            assertTrue("Resource error acceptable: ${e.message}", isExpectedResourceError(e))
-        }
-    }
-
-    @Test
-    fun displayNotificationActionUi_dnsFirewall_showsDesc2() {
-        every { mockPersistentState.notificationActionType } returns NotificationActionType.DNS_FIREWALL.action
-        try {
-            val activity = buildAndStartActivity() ?: return
-            val desc = activity.findViewById<TextView>(R.id.gen_settings_notification_desc) ?: return
-            val desc2 = activity.getString(R.string.settings_notification_desc2)
-            assertTrue("DNS_FIREWALL desc must contain '$desc2'", desc.text.contains(desc2))
-        } catch (e: Exception) {
-            assertTrue("Resource error acceptable: ${e.message}", isExpectedResourceError(e))
-        }
-    }
-
-    @Test
-    fun displayNotificationActionUi_none_showsDesc3() {
-        every { mockPersistentState.notificationActionType } returns NotificationActionType.NONE.action
-        try {
-            val activity = buildAndStartActivity() ?: return
-            val desc = activity.findViewById<TextView>(R.id.gen_settings_notification_desc) ?: return
-            val desc3 = activity.getString(R.string.settings_notification_desc3)
-            assertTrue("NONE desc must contain '$desc3'", desc.text.contains(desc3))
         } catch (e: Exception) {
             assertTrue("Resource error acceptable: ${e.message}", isExpectedResourceError(e))
         }
@@ -891,19 +770,6 @@ class MiscSettingsActivityRobolectricTest : KoinTest {
     }
 
     @Test
-    fun notificationRl_afterClick_isDisabledImmediately() {
-        try {
-            val activity = buildAndStartActivity() ?: return
-            val rl = activity.findViewById<View>(R.id.settings_activity_notification_rl) ?: return
-            assertTrue(rl.isEnabled)
-            rl.performClick()
-            assertFalse("Notification RL must be disabled after click", rl.isEnabled)
-        } catch (e: Exception) {
-            assertTrue("Resource error acceptable: ${e.message}", isExpectedResourceError(e))
-        }
-    }
-
-    @Test
     fun goLogRl_afterClick_isDisabledImmediately() {
         try {
             val activity = buildAndStartActivity() ?: return
@@ -940,20 +806,6 @@ class MiscSettingsActivityRobolectricTest : KoinTest {
             val controller = Robolectric.buildActivity(MiscSettingsActivity::class.java)
                 .create().start().resume()
             controller.get().findViewById<View>(R.id.settings_activity_theme_rl)?.performClick()
-            ShadowLooper.idleMainLooper()
-            controller.pause().stop().destroy()
-            assertTrue(true)
-        } catch (e: Exception) {
-            assertTrue("Resource error acceptable: ${e.message}", isExpectedResourceError(e))
-        }
-    }
-
-    @Test
-    fun notificationDialog_activityDestroyedWhileShowing_doesNotCrash() {
-        try {
-            val controller = Robolectric.buildActivity(MiscSettingsActivity::class.java)
-                .create().start().resume()
-            controller.get().findViewById<View>(R.id.settings_activity_notification_rl)?.performClick()
             ShadowLooper.idleMainLooper()
             controller.pause().stop().destroy()
             assertTrue(true)

@@ -28,7 +28,6 @@ import com.celzero.bravedns.database.RefreshDatabase
 import com.celzero.bravedns.service.FirewallManager
 import com.celzero.bravedns.service.FirewallManager.NOTIF_CHANNEL_ID_FIREWALL_ALERTS
 import com.celzero.bravedns.service.PersistentState
-import com.celzero.bravedns.service.VpnController
 import com.celzero.bravedns.util.Constants
 import com.celzero.bravedns.util.OrbotHelper
 import com.celzero.bravedns.util.OrbotHelper.Companion.NOTIF_CHANNEL_ID_PROXY_ALERTS
@@ -54,15 +53,6 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
             OrbotHelper.ORBOT_NOTIFICATION_ACTION_TEXT -> {
                 orbotHelper.openOrbotApp()
                 manager.cancel(NOTIF_CHANNEL_ID_PROXY_ALERTS, OrbotHelper.ORBOT_SERVICE_ID)
-            }
-            Constants.NOTIF_ACTION_PAUSE_VPN -> {
-                pauseApp(context)
-            }
-            Constants.NOTIF_ACTION_RESUME_VPN -> {
-                resumeApp()
-            }
-            Constants.NOTIF_ACTION_STOP_VPN -> {
-                stopVpn(context)
             }
             Constants.NOTIF_ACTION_DNS_VPN -> {
                 dnsMode(context)
@@ -111,27 +101,6 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
 
     private fun reloadRules() {
         io { rdb.refresh(RefreshDatabase.ACTION_REFRESH_FORCE) }
-    }
-
-    private fun stopVpn(context: Context) {
-        VpnController.stop("notif", context)
-    }
-
-    private fun pauseApp(context: Context) {
-        if (!VpnController.hasTunnel()) {
-            Utilities.showToastUiCentered(
-                context,
-                context.getString(R.string.hsf_pause_vpn_failure),
-                Toast.LENGTH_SHORT
-            )
-            return
-        }
-
-        VpnController.pauseApp()
-    }
-
-    private fun resumeApp() {
-        VpnController.resumeApp()
     }
 
     private fun dnsMode(context: Context) {

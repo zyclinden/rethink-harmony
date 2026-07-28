@@ -30,7 +30,6 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -39,7 +38,6 @@ import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
 import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
-import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -94,7 +92,6 @@ import com.celzero.bravedns.service.ProxyManager.isNotLocalAndRpnProxy
 import com.celzero.bravedns.tunnel.TunDnsManager
 import com.celzero.bravedns.ui.NotificationHandlerActivity
 import com.celzero.bravedns.ui.activity.AppLockActivity
-import com.celzero.bravedns.ui.activity.MiscSettingsActivity
 import com.celzero.bravedns.ui.bottomsheet.BlockFreeDnsModeBottomSheet
 import com.celzero.bravedns.util.AndroidUidConfig
 import com.celzero.bravedns.util.BackgroundAccessibilityService
@@ -112,7 +109,6 @@ import com.celzero.bravedns.util.Daemons
 import com.celzero.bravedns.util.IPUtil
 import com.celzero.bravedns.util.InternetProtocol
 import com.celzero.bravedns.util.KnownPorts
-import com.celzero.bravedns.util.NotificationActionType
 import com.celzero.bravedns.util.OrbotHelper
 import com.celzero.bravedns.util.Protocol
 import com.celzero.bravedns.util.UIUtils.getAccentColor
@@ -234,15 +230,10 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Bridge,
         const val MEMORY_NOTIFICATION_ID = 29001
         const val NW_ENGINE_NOTIFICATION_ID = 29002
 
-        private const val MAIN_CHANNEL_ID = "vpn"
+        // no action buttons are shown on the vpn notification (see TASK 6), so it is kept at
+        // the lowest importance
+        private const val MIN_CHANNEL_ID = "vpn_min"
         private const val WARNING_CHANNEL_ID = "warning"
-
-        // notification request codes
-        private const val NOTIF_ACTION_MODE_RESUME = 98
-        private const val NOTIF_ACTION_MODE_PAUSE = 99
-        private const val NOTIF_ACTION_MODE_STOP = 100
-        private const val NOTIF_ACTION_MODE_DNS_ONLY = 101
-        private const val NOTIF_ACTION_MODE_DNS_FIREWALL = 102
 
         private const val NOTIF_ID_ACCESSIBILITY_FAILURE = 104
 
@@ -1707,15 +1698,6 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Bridge,
         return Observer { settingUpOrbot.set(it) }
     }
 
-    private fun isAppLockEnabled(): Boolean {
-        if (isAppRunningOnTv()) return false
-
-        // TODO: should we check for last unlock time here?
-        MiscSettingsActivity.BioMetricType.fromValue(persistentState.biometricAuthType).let {
-            return it.enabled()
-        }
-    }
-
     private fun updateNotificationBuilder(): Notification {
         val pendingIntent =
             Utilities.getActivityPendingIntent(
@@ -1727,14 +1709,15 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Bridge,
         var builder: NotificationCompat.Builder
         if (isAtleastO()) {
             val name: CharSequence = resources.getString(R.string.notif_channel_vpn_notification)
-            // LOW is the lowest importance that is allowed with startForeground in Android O
-            val importance = NotificationManager.IMPORTANCE_LOW
-            val channel = NotificationChannel(MAIN_CHANNEL_ID, name, importance)
+            // no action buttons are ever shown on this notification (see TASK 6), so it can be
+            // as unobtrusive as possible
+            val importance = NotificationManager.IMPORTANCE_MIN
+            val channel = NotificationChannel(MIN_CHANNEL_ID, name, importance)
             channel.description = resources.getString(R.string.notif_channel_desc_vpn_notification)
             notificationManager.createNotificationChannel(channel)
-            builder = NotificationCompat.Builder(this, MAIN_CHANNEL_ID)
+            builder = NotificationCompat.Builder(this, MIN_CHANNEL_ID)
         } else {
-            builder = NotificationCompat.Builder(this, MAIN_CHANNEL_ID)
+            builder = NotificationCompat.Builder(this, MIN_CHANNEL_ID)
         }
         val isProxyEnabled = appConfig.isProxyEnabled() || RpnProxyManager.isRpnActive()
 
@@ -1758,92 +1741,9 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Bridge,
         builder.setSmallIcon(R.drawable.ic_notification_icon).setContentIntent(pendingIntent)
         builder.color = ContextCompat.getColor(this, getAccentColor(persistentState.theme))
 
-        // New action button options in the notification
-        // 1. Pause / Resume, Stop action button.
-        // 2. RethinkDNS modes (dns & dns+firewall mode)
-        // 3. No action button.
-        // do not show notification action when app lock is enabled
-        val notifActionType =
-            if (isAppLockEnabled()) {
-                NotificationActionType.NONE
-            } else {
-                NotificationActionType.getNotificationActionType(
-                    persistentState.notificationActionType
-                )
-            }
-        logd(
-            "notification action type: ${persistentState.notificationActionType}, $notifActionType"
-        )
-
-        when (notifActionType) {
-            NotificationActionType.PAUSE_STOP -> {
-                // Add the action based on AppState (PAUSE/ACTIVE)
-                val openIntent1 =
-                    makeVpnIntent(NOTIF_ACTION_MODE_STOP, Constants.NOTIF_ACTION_STOP_VPN)
-                val notificationAction1 =
-                    NotificationCompat.Action(
-                        0,
-                        resources.getString(R.string.notification_action_stop_vpn),
-                        openIntent1
-                    )
-                builder.addAction(notificationAction1)
-                // set content title for notifications which has actions
-                builder.setContentTitle(contentTitle)
-
-                if (isAppPaused()) {
-                    val openIntent2 =
-                        makeVpnIntent(NOTIF_ACTION_MODE_RESUME, Constants.NOTIF_ACTION_RESUME_VPN)
-                    val notificationAction2 =
-                        NotificationCompat.Action(
-                            0,
-                            resources.getString(R.string.notification_action_resume_vpn),
-                            openIntent2
-                        )
-                    builder.addAction(notificationAction2)
-                } else {
-                    val openIntent2 =
-                        makeVpnIntent(NOTIF_ACTION_MODE_PAUSE, Constants.NOTIF_ACTION_PAUSE_VPN)
-                    val notificationAction2 =
-                        NotificationCompat.Action(
-                            0,
-                            resources.getString(R.string.notification_action_pause_vpn),
-                            openIntent2
-                        )
-                    builder.addAction(notificationAction2)
-                }
-            }
-
-            NotificationActionType.DNS_FIREWALL -> {
-                val openIntent1 =
-                    makeVpnIntent(NOTIF_ACTION_MODE_DNS_ONLY, Constants.NOTIF_ACTION_DNS_VPN)
-                val openIntent2 =
-                    makeVpnIntent(
-                        NOTIF_ACTION_MODE_DNS_FIREWALL,
-                        Constants.NOTIF_ACTION_DNS_FIREWALL_VPN
-                    )
-                val notificationAction: NotificationCompat.Action =
-                    NotificationCompat.Action(
-                        0,
-                        resources.getString(R.string.notification_action_dns_mode),
-                        openIntent1
-                    )
-                val notificationAction2: NotificationCompat.Action =
-                    NotificationCompat.Action(
-                        0,
-                        resources.getString(R.string.notification_action_dns_firewall_mode),
-                        openIntent2
-                    )
-                builder.addAction(notificationAction)
-                builder.addAction(notificationAction2)
-                // set content title for notifications which has actions
-                builder.setContentTitle(contentTitle)
-            }
-
-            NotificationActionType.NONE -> {
-                Logger.i(LOG_TAG_VPN, "No notification action")
-                builder.setContentTitle(contentTitle)
-            }
-        }
+        // no notification action buttons (pause/stop/mode-switch) are shown; the vpn can only be
+        // stopped/paused from within the app, gated behind the app-lock PIN (see TASK 6)
+        builder.setContentTitle(contentTitle)
 
         // from docs, Starting in Android 13 (API level 33), users can dismiss the notification
         // associated with a foreground service by default. To do so, users perform a swipe gesture
@@ -1867,28 +1767,6 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Bridge,
             notification.flags = notification.flags or Notification.FLAG_NO_CLEAR
         }
         return notification
-    }
-
-    private fun isAppRunningOnTv(): Boolean {
-        return try {
-            val uiModeManager: UiModeManager = getSystemService(UI_MODE_SERVICE) as UiModeManager
-            uiModeManager.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    // keep in sync with RefreshDatabase#makeVpnIntent
-    private fun makeVpnIntent(notificationID: Int, intentExtra: String): PendingIntent {
-        val intent = Intent(this, NotificationActionReceiver::class.java)
-        intent.putExtra(Constants.NOTIFICATION_ACTION, intentExtra)
-        return Utilities.getBroadcastPendingIntent(
-            this,
-            notificationID,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT,
-            mutable = false
-        )
     }
 
     private fun isPrimaryUser(): Boolean {

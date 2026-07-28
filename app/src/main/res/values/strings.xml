@@ -703,6 +703,31 @@
     <string name="settings_biometeric_heading" translatable="true">Enable app lock</string>
     <string name="settings_biometric_desc" translatable="true">Secure this app using your screen lock</string>
 
+    <string name="app_lock_title" translatable="true">Enter PIN</string>
+    <string name="app_lock_pin_hint" translatable="true">PIN</string>
+    <string name="app_lock_unlock" translatable="true">Unlock</string>
+    <string name="app_lock_use_biometric" translatable="true">Use biometrics instead</string>
+    <string name="app_lock_err_wrong_pin" translatable="true">Incorrect PIN, try again</string>
+    <string name="app_lock_err_locked_out" translatable="true">Too many attempts, try again in %1$d seconds</string>
+    <string name="app_lock_already_disabled" translatable="true">App lock is already disabled</string>
+    <string name="app_lock_disable_password_toast" translatable="true">App lock disabled</string>
+
+    <string name="app_lock_setup_title" translatable="true">Set an app-lock PIN</string>
+    <string name="app_lock_setup_desc" translatable="true">This PIN is required to open Rethink and to stop or pause the VPN</string>
+    <string name="app_lock_setup_pin_hint" translatable="true">New PIN</string>
+    <string name="app_lock_setup_pin_confirm_hint" translatable="true">Confirm PIN</string>
+    <string name="app_lock_setup_save" translatable="true">Save</string>
+    <string name="app_lock_setup_err_length" translatable="true">PIN must be at least %1$d digits</string>
+    <string name="app_lock_setup_err_mismatch" translatable="true">PINs do not match</string>
+    <string name="app_lock_setup_err_generic" translatable="true">Could not save PIN, try again</string>
+
+    <string name="app_lock_change_password_heading" translatable="true">Change app-lock PIN</string>
+    <string name="app_lock_change_password_desc" translatable="true">Update the PIN used to unlock the app</string>
+    <string name="app_lock_disable_password_heading" translatable="true">Disable app-lock PIN</string>
+    <string name="app_lock_disable_password_desc" translatable="true">Turn off PIN protection for this app</string>
+    <string name="app_lock_exit_app_heading" translatable="true">Exit app</string>
+    <string name="app_lock_exit_app_desc" translatable="true">Stop the VPN and close Rethink</string>
+
     <string name="settings_selected_theme" translatable="true">Current theme: %1$s</string>
 
     <string name="settings_protocol_translation_dns_inactive" translatable="true">Switch to DNS/DNS+Firewall mode to enable this setting</string>
@@ -822,6 +847,23 @@
     <string name="dc_local_block_desc_1" translatable="true">Choose from 195+ blocklists. Click here to download or configure blocklists.</string>
 
     <string name="dc_custom_block_heading" translatable="true">Domain rules</string>
+
+    <string name="dc_manual_domain_heading" translatable="true">Manually block domains</string>
+    <string name="dc_manual_domain_desc" translatable="true">Add or manage domains you want to block or trust yourself</string>
+
+    <string name="dg_entry_heading" translatable="true">Built-in domain groups</string>
+    <string name="dg_entry_desc" translatable="true">Block short-video, cloud-gaming, novel, comic and web-game sites by category</string>
+    <string name="dg_title" translatable="true">Built-in domain groups</string>
+    <string name="dg_desc" translatable="true">Each group writes wildcard block rules that apply to every app. Turning a group off removes only the rules it added.</string>
+    <string name="dg_summary" translatable="true">%1$d / %2$d groups on · %3$d rules active · verified %4$s</string>
+    <string name="dg_category_stats" translatable="true">%1$d / %2$d groups on · %3$d domains</string>
+    <string name="dg_group_domains" translatable="true">%1$d domains · %2$s</string>
+    <string name="dg_group_partial" translatable="true">%1$s (partially applied)</string>
+    <string name="dg_note" translatable="true">Blocks more than the group name suggests</string>
+    <string name="dg_note_prefix" translatable="true">Heads up: %1$s</string>
+    <string name="dg_expand" translatable="true">Expand or collapse</string>
+    <string name="dg_copy" translatable="true">Copy</string>
+    <string name="dg_load_failed" translatable="true">Could not read the bundled domain groups</string>
 
     <string name="dc_dns_website_heading" translatable="true">Show website icon in DNS logs (experimental)</string>
     <string name="dc_dns_website_desc" translatable="true">Fetches website icons from <i>nextdns.io</i> and <i>duckduckgo.com</i>. Consumes up to 350 mb in disk space</string>

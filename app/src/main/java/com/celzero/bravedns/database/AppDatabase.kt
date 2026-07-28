@@ -57,7 +57,7 @@ import com.celzero.bravedns.util.Constants
         CountryConfig::class,
         SponsorEntity::class
     ],
-    version = 31,
+    version = 32,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -65,12 +65,11 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "bravedns.db"
-        // Pre-packaged asset at the current schema version (31). Because the asset's
-        // user_version matches @Database.version and its room_master_table identity_hash
-        // matches the hash Room 2.8.1 computes for v31, Room opens it with NO migration
-        // and NO schema validation at first launch. This avoids the 22->31 migration path
-        // running on the freshly-copied asset, which was a source of the
-        // "Bad database header" failure seen after clearing app storage.
+        // Pre-packaged asset is still at schema version 31 (rethink_v31.db). @Database.version
+        // is now 32, so on first launch Room copies the v31 asset as-is (its user_version and
+        // room_master_table identity_hash match what Room 2.8.1 computes for v31, so no schema
+        // validation happens on copy) and then immediately runs MIGRATION_31_32 on it to reach
+        // the current schema. This avoids re-baking a new asset for every DNS default change.
         private const val DATABASE_PATH = "database/rethink_v31.db"
         private const val PRAGMA = "pragma wal_checkpoint(full)"
 
@@ -154,6 +153,7 @@ abstract class AppDatabase : RoomDatabase() {
                 .addMigrations(MIGRATION_28_29)
                 .addMigrations(MIGRATION_29_30)
                 .addMigrations(MIGRATION_30_31)
+                .addMigrations(MIGRATION_31_32)
                 .build()
         }
 
@@ -1300,6 +1300,68 @@ abstract class AppDatabase : RoomDatabase() {
                         """.trimIndent()
                     )
                     Logger.i(LOG_TAG_APP_DB, "MIGRATION_30_31: created Sponsor table")
+                }
+            }
+
+        // rethink-harmony/CN lockdown: drop foreign (blocked-in-China) default doh/dot/odoh
+        // endpoints and seed China-reachable AliDNS/DNSPod ones in their place. Only
+        // non-custom (isCustom=0) rows are touched; user-added custom endpoints are untouched.
+        private val MIGRATION_31_32: Migration =
+            object : Migration(31, 32) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        """
+                        DELETE FROM DoHEndpoint WHERE isCustom = 0 AND (
+                            dohURL LIKE '%dns.google%' OR
+                            dohURL LIKE '%cloudflare%' OR
+                            dohURL LIKE '%quad9%' OR
+                            dohURL LIKE '%cleanbrowsing%' OR
+                            dohURL LIKE '%bravedns%' OR
+                            dohURL LIKE '%rethinkdns%'
+                        )
+                        """.trimIndent()
+                    )
+                    db.execSQL(
+                        """
+                        DELETE FROM DoTEndpoint WHERE isCustom = 0 AND (
+                            url LIKE '%cloudflare%' OR
+                            url LIKE '%adguard%' OR
+                            url LIKE '%mullvad%' OR
+                            url LIKE '%controld%'
+                        )
+                        """.trimIndent()
+                    )
+                    db.execSQL("DELETE FROM ODoHEndpoint WHERE isCustom = 0")
+
+                    db.execSQL(
+                        """
+                        INSERT INTO DoHEndpoint(dohName, dohURL, dohExplanation, isSelected, isCustom, isSecure, modifiedDataTime, latency)
+                        SELECT 'AliDNS', 'https://dns.alidns.com/dns-query', 'AliDNS DNS over HTTPS. Reachable within mainland China, no foreign transit.', 0, 0, 1, 0, 0
+                        WHERE NOT EXISTS (SELECT 1 FROM DoHEndpoint WHERE dohURL = 'https://dns.alidns.com/dns-query')
+                        """.trimIndent()
+                    )
+                    db.execSQL(
+                        """
+                        INSERT INTO DoHEndpoint(dohName, dohURL, dohExplanation, isSelected, isCustom, isSecure, modifiedDataTime, latency)
+                        SELECT 'DNSPod', 'https://doh.pub/dns-query', 'DNSPod (Tencent) DNS over HTTPS. Reachable within mainland China, no foreign transit.', 0, 0, 1, 0, 0
+                        WHERE NOT EXISTS (SELECT 1 FROM DoHEndpoint WHERE dohURL = 'https://doh.pub/dns-query')
+                        """.trimIndent()
+                    )
+                    db.execSQL(
+                        """
+                        INSERT INTO DoTEndpoint(name, url, desc, isSelected, isCustom, isSecure, modifiedDataTime, latency)
+                        SELECT 'AliDNS', 'tls://dns.alidns.com', 'AliDNS DNS over TLS. Reachable within mainland China, no foreign transit.', 0, 0, 1, 0, 0
+                        WHERE NOT EXISTS (SELECT 1 FROM DoTEndpoint WHERE url = 'tls://dns.alidns.com')
+                        """.trimIndent()
+                    )
+                    db.execSQL(
+                        """
+                        INSERT INTO DoTEndpoint(name, url, desc, isSelected, isCustom, isSecure, modifiedDataTime, latency)
+                        SELECT 'DNSPod', 'tls://dot.pub', 'DNSPod (Tencent) DNS over TLS. Reachable within mainland China, no foreign transit.', 0, 0, 1, 0, 0
+                        WHERE NOT EXISTS (SELECT 1 FROM DoTEndpoint WHERE url = 'tls://dot.pub')
+                        """.trimIndent()
+                    )
+                    Logger.i(LOG_TAG_APP_DB, "MIGRATION_31_32: removed foreign doh/dot/odoh defaults, seeded AliDNS/DNSPod")
                 }
             }
 

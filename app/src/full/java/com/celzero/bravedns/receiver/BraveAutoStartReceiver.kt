@@ -34,12 +34,22 @@ class BraveAutoStartReceiver : BroadcastReceiver(), KoinComponent {
 
     val persistentState by inject<PersistentState>()
 
+    companion object {
+        // some OEMs (notably Huawei) do not send ACTION_BOOT_COMPLETED reliably and instead
+        // send vendor-specific "quick boot" actions
+        private const val ACTION_QUICKBOOT_POWERON = "android.intent.action.QUICKBOOT_POWERON"
+        private const val ACTION_HUAWEI_QUICKBOOT_POWERON =
+            "com.huawei.android.intent.action.QUICKBOOK_POWERON"
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         if (
             Intent.ACTION_REBOOT != intent.action &&
                 Intent.ACTION_BOOT_COMPLETED != intent.action &&
                 Intent.ACTION_USER_UNLOCKED != intent.action &&
-                Intent.ACTION_MY_PACKAGE_REPLACED != intent.action
+                Intent.ACTION_MY_PACKAGE_REPLACED != intent.action &&
+                ACTION_QUICKBOOT_POWERON != intent.action &&
+                ACTION_HUAWEI_QUICKBOOT_POWERON != intent.action
         ) {
             Logger.w(LOG_TAG_VPN, "unhandled broadcast ${intent.action}")
             return
@@ -48,9 +58,7 @@ class BraveAutoStartReceiver : BroadcastReceiver(), KoinComponent {
         // MY_PACKAGE_REPLACED is intentionally exempt: after an app update we want to
         // restore a previously-running VPN regardless of the boot-up toggle.
         if (!persistentState.prefAutoStartBootUp &&
-            (intent.action == Intent.ACTION_BOOT_COMPLETED ||
-                    intent.action == Intent.ACTION_REBOOT ||
-                    intent.action == Intent.ACTION_USER_UNLOCKED)
+            intent.action != Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
             Logger.w(LOG_TAG_VPN, "auto-start not enabled: ${persistentState.prefAutoStartBootUp}, skipping")
             return
@@ -60,7 +68,9 @@ class BraveAutoStartReceiver : BroadcastReceiver(), KoinComponent {
             Intent.ACTION_USER_UNLOCKED -> USER_UNLOCKED_EVENT
             Intent.ACTION_MY_PACKAGE_REPLACED -> PACKAGE_REPLACED_EVENT
             Intent.ACTION_REBOOT -> REBOOT_EVENT
-            Intent.ACTION_BOOT_COMPLETED -> BOOT_COMPLETE_EVENT
+            Intent.ACTION_BOOT_COMPLETED,
+            ACTION_QUICKBOOT_POWERON,
+            ACTION_HUAWEI_QUICKBOOT_POWERON -> BOOT_COMPLETE_EVENT
             else -> "boot(${intent.action})"
         }
 
