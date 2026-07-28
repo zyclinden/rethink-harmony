@@ -1257,7 +1257,6 @@ class MiscSettingsActivity : BaseActivity(R.layout.activity_misc_settings) {
         if (!isAtleastT()) {
             // notification permission and persistent is only needed for version 13 or above
             b.settingsActivityAppNotificationRl.visibility = View.GONE
-            b.dividerNotification.visibility = View.GONE
             b.settingsActivityAppNotificationPersistentRl.visibility = View.GONE
             b.dividerAppNotification.visibility = View.GONE
             return
@@ -1266,7 +1265,6 @@ class MiscSettingsActivity : BaseActivity(R.layout.activity_misc_settings) {
         if (isNotificationPermissionGranted()) {
             // notification permission is granted to the app, enable switch
             b.settingsActivityAppNotificationRl.visibility = View.VISIBLE
-            b.dividerNotification.visibility = View.VISIBLE
             b.settingsActivityAppNotificationSwitch.isChecked = true
             if (!persistentState.shouldRequestNotificationPermission) {
                 // if the user has already granted the permission, set the flag to true
@@ -1274,7 +1272,6 @@ class MiscSettingsActivity : BaseActivity(R.layout.activity_misc_settings) {
             }
         } else {
             b.settingsActivityAppNotificationRl.visibility = View.VISIBLE
-            b.dividerNotification.visibility = View.VISIBLE
             b.settingsActivityAppNotificationSwitch.isChecked = false
             persistentState.shouldRequestNotificationPermission = false
         }
