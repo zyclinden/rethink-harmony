@@ -106,6 +106,10 @@ interface DnsLogDAO {
         "SELECT uid AS uid, MAX(time) AS lastBlocked, COUNT(*) AS count FROM DNSLogs WHERE isBlocked = 1 AND time > :time GROUP BY uid ORDER BY lastBlocked DESC"
     )
     fun getRecentlyBlockedDnsAppsPaged(time: Long): PagingSource<Int, BlockedDnsAppResult>
+
+    /** Recent rows for related-domain discovery (not paged). Newest first. */
+    @Query("SELECT * FROM DNSLogs WHERE time > :since ORDER BY id DESC LIMIT :limit")
+    suspend fun getRecentDnsLogs(since: Long, limit: Int): List<DnsLog>
 }
 
 data class BlockedDnsAppResult(

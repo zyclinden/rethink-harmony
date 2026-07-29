@@ -25,12 +25,17 @@ import android.content.res.Configuration
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.View
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import by.kirich1409.viewbindingdelegate.viewBinding
 import com.celzero.bravedns.R
+import com.celzero.bravedns.databinding.ActivityAppLockBinding
+import com.celzero.bravedns.service.AppLockManager
 import com.celzero.bravedns.service.PersistentState
 import com.celzero.bravedns.ui.BaseActivity
 import com.celzero.bravedns.ui.HomeScreenActivity
@@ -46,15 +51,22 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 class AppLockActivity : BaseActivity(R.layout.activity_app_lock) {
+    private val b by viewBinding(ActivityAppLockBinding::bind)
     private val persistentState by inject<PersistentState>()
+    private val appLockManager by inject<AppLockManager>()
 
     private lateinit var executor: Executor
     private lateinit var biometricPrompt: BiometricPrompt
+
+    // true when this activity was launched purely to gate an in-app action (eg. stop/pause vpn)
+    // and should not proceed to the home screen on success
+    private var verifyOnly = false
 
     companion object {
         private const val TAG = "AppLockUi"
         const val APP_LOCK_ALIAS = ".ui.activity.LauncherAliasAppLock"
         const val HOME_ALIAS = ".ui.LauncherAliasHome"
+        const val EXTRA_VERIFY_ONLY = "extra_verify_only"
     }
 
     // TODO - #324 - Usage of isDarkTheme() in all activities.
@@ -73,6 +85,22 @@ class AppLockActivity : BaseActivity(R.layout.activity_app_lock) {
             val controller = WindowInsetsControllerCompat(window, window.decorView)
             controller.isAppearanceLightNavigationBars = Themes.isActivityLightTheme(isDarkThemeOn(), persistentState.theme)
             window.isNavigationBarContrastEnforced = false
+        }
+
+        verifyOnly = intent.getBooleanExtra(EXTRA_VERIFY_ONLY, false)
+        handleOnBackPressed()
+
+        if (appLockManager.isSet()) {
+            showPinEntryUi()
+            return
+        }
+
+        if (verifyOnly) {
+            // nothing has been configured to verify against, let the caller proceed
+            Logger.v(LOG_TAG_UI, "$TAG verify-only requested but no password set, allowing")
+            setResult(RESULT_OK)
+            finish()
+            return
         }
 
         if (!isBiometricEnabled() || isAppRunningOnTv()) {
@@ -121,6 +149,75 @@ class AppLockActivity : BaseActivity(R.layout.activity_app_lock) {
         setIntent(intent)
     }
 
+    private fun handleOnBackPressed() {
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (appLockManager.isSet()) {
+                        // do not let back-press slip past the lock screen and reveal the app
+                        // underneath
+                        if (verifyOnly) {
+                            setResult(RESULT_CANCELED)
+                            finish()
+                        } else {
+                            moveTaskToBack(true)
+                        }
+                    } else {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            }
+        )
+    }
+
+    private fun showPinEntryUi() {
+        b.braveLogo.visibility = View.GONE
+        b.appLockPinContainer.visibility = View.VISIBLE
+
+        b.appLockUnlockBtn.setOnClickListener { attemptPinVerify() }
+        b.appLockPinEdit.setOnEditorActionListener { _, _, _ ->
+            attemptPinVerify()
+            true
+        }
+
+        if (isBiometricEnabled() && !isAppRunningOnTv()) {
+            b.appLockBiometricBtn.visibility = View.VISIBLE
+            b.appLockBiometricBtn.setOnClickListener { showBiometricPrompt() }
+        }
+    }
+
+    private fun attemptPinVerify() {
+        if (appLockManager.isLockedOut()) {
+            val remainingSec = (appLockManager.lockoutRemainingMillis() / 1000) + 1
+            showPinError(getString(R.string.app_lock_err_locked_out, remainingSec))
+            return
+        }
+
+        val pin = b.appLockPinEdit.text?.toString().orEmpty()
+        if (appLockManager.verify(pin)) {
+            onUnlockSuccess()
+        } else {
+            showPinError(getString(R.string.app_lock_err_wrong_pin))
+        }
+    }
+
+    private fun showPinError(msg: String) {
+        b.appLockError.text = msg
+        b.appLockError.visibility = View.VISIBLE
+    }
+
+    private fun onUnlockSuccess() {
+        persistentState.biometricAuthTime = SystemClock.elapsedRealtime()
+        if (verifyOnly) {
+            setResult(RESULT_OK)
+            finish()
+        } else {
+            startHomeActivity()
+        }
+    }
+
     private fun showBiometricPrompt() {
         Logger.v(LOG_TAG_UI, "$TAG showing biometric prompt")
         executor = ContextCompat.getMainExecutor(this)
@@ -129,15 +226,18 @@ class AppLockActivity : BaseActivity(R.layout.activity_app_lock) {
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     super.onAuthenticationError(errorCode, errString)
                     Logger.i(LOG_TAG_UI, "$TAG auth error(code: $errorCode): $errString")
-                    Logger.v(LOG_TAG_UI, "$TAG biometric auth err, finishing activity")
                     showToastUiCentered(this@AppLockActivity, errString.toString(), Toast.LENGTH_SHORT)
-                    finishAffinity()
+                    // if a PIN is configured, fall back to the PIN entry screen instead of
+                    // tearing down the whole task
+                    if (!appLockManager.isSet()) {
+                        Logger.v(LOG_TAG_UI, "$TAG biometric auth err, finishing activity")
+                        finishAffinity()
+                    }
                 }
 
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     super.onAuthenticationSucceeded(result)
-                    persistentState.biometricAuthTime = SystemClock.elapsedRealtime()
-                    startHomeActivity()
+                    onUnlockSuccess()
                 }
 
                 override fun onAuthenticationFailed() {

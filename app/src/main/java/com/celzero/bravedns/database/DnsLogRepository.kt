@@ -42,4 +42,8 @@ class DnsLogRepository(private val dnsLogDAO: DnsLogDAO) {
     fun getLeastLoggedTime(): Long {
         return dnsLogDAO.getLeastLoggedTime()
     }
+
+    suspend fun getRecentDnsLogs(since: Long, limit: Int): List<DnsLog> {
+        return dnsLogDAO.getRecentDnsLogs(since, limit)
+    }
 }

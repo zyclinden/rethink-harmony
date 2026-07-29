@@ -40,16 +40,21 @@ import com.celzero.bravedns.databinding.FragmentDnsConfigureBinding
 import com.celzero.bravedns.scheduler.WorkScheduler
 import com.celzero.bravedns.scheduler.WorkScheduler.Companion.BLOCKLIST_UPDATE_CHECK_JOB_TAG
 import com.celzero.bravedns.service.BraveVPNService
+import com.celzero.bravedns.service.DomainGroupManager
+import com.celzero.bravedns.service.DomainRulesManager
 import com.celzero.bravedns.service.EventLogger
 import com.celzero.bravedns.service.PersistentState
 import com.celzero.bravedns.service.VpnController
 import com.celzero.bravedns.service.WireguardManager
 import com.celzero.bravedns.ui.activity.ConfigureRethinkBasicActivity
+import com.celzero.bravedns.ui.activity.CustomRulesActivity
 import com.celzero.bravedns.ui.activity.DnsListActivity
+import com.celzero.bravedns.ui.activity.DomainGroupsActivity
 import com.celzero.bravedns.ui.activity.PauseActivity
 import com.celzero.bravedns.ui.bottomsheet.BlockFreeDnsModeBottomSheet
 import com.celzero.bravedns.ui.bottomsheet.DnsRecordTypesBottomSheet
 import com.celzero.bravedns.ui.bottomsheet.LocalBlocklistsBottomSheet
+import com.celzero.bravedns.util.Constants
 import com.celzero.bravedns.util.SnackbarHelper
 import com.celzero.bravedns.util.UIUtils
 import com.celzero.bravedns.util.UIUtils.fetchColor
@@ -102,6 +107,8 @@ class DnsSettingsFragment : Fragment(R.layout.fragment_dns_configure),
         updateSelectedDns()
         // update local blocklist ui
         updateLocalBlocklistUi()
+        // update built-in domain groups ui
+        updateDomainGroupsUi()
         // update allowed record types ui
         updateAllowedRecordTypesUi()
         // update block-free dns ui
@@ -224,6 +231,30 @@ class DnsSettingsFragment : Fragment(R.layout.fragment_dns_configure),
         b.dcLocalBlocklistCount.text = getString(R.string.lbl_disabled)
     }
 
+    private fun updateDomainGroupsUi() {
+        val ctx = requireContext()
+        io {
+            val m = DomainGroupManager.load(ctx)
+            val on =
+                if (m == null) 0
+                else {
+                    val blocked = DomainGroupManager.blockedUniversalDomains()
+                    m.groups.count {
+                        DomainGroupManager.state(it, blocked) != DomainGroupManager.State.NONE
+                    }
+                }
+            uiCtx {
+                if (!isAdded) return@uiCtx
+                if (m == null) {
+                    b.dcDomainGroupsRl.visibility = View.GONE
+                    return@uiCtx
+                }
+                b.dcDomainGroupsCount.text =
+                    getString(R.string.dg_category_stats, on, m.groups.size, m.domainCount)
+            }
+        }
+    }
+
     private fun updateAllowedRecordTypesUi() {
         val selectedTxt = if (persistentState.dnsRecordTypesAutoMode) {
             // Auto mode is enabled - show "Auto (All types)"
@@ -248,6 +279,18 @@ class DnsSettingsFragment : Fragment(R.layout.fragment_dns_configure),
         appConfig.getConnectedDnsObservable().observe(viewLifecycleOwner) {
             updateConnectedStatus(it)
             updateSelectedDns()
+        }
+
+        DomainRulesManager.getUniversalCustomDomainCount().observe(viewLifecycleOwner) { count ->
+            b.dcCustomDomainCount.text = if (count > 0) {
+                getString(
+                    R.string.two_argument_dot,
+                    getString(R.string.dc_manual_domain_desc),
+                    getString(R.string.rules_card_domain_count, count.toString())
+                )
+            } else {
+                getString(R.string.dc_manual_domain_desc)
+            }
         }
     }
 
@@ -469,6 +512,14 @@ class DnsSettingsFragment : Fragment(R.layout.fragment_dns_configure),
         b.dcLocalBlocklistRl.setOnClickListener { openLocalBlocklist() }
 
         b.dcLocalBlocklistImg.setOnClickListener { openLocalBlocklist() }
+
+        b.dcDomainGroupsRl.setOnClickListener { openDomainGroups() }
+
+        b.dcDomainGroupsImg.setOnClickListener { openDomainGroups() }
+
+        b.dcCustomDomainRl.setOnClickListener { openCustomDomainRules() }
+
+        b.dcCustomDomainImg.setOnClickListener { openCustomDomainRules() }
 
         b.dcCheckUpdateRl.setOnClickListener {
             b.dcCheckUpdateSwitch.isChecked = !b.dcCheckUpdateSwitch.isChecked
@@ -812,6 +863,22 @@ class DnsSettingsFragment : Fragment(R.layout.fragment_dns_configure),
         val bottomSheetFragment = LocalBlocklistsBottomSheet()
         bottomSheetFragment.setDismissListener(this)
         bottomSheetFragment.show(parentFragmentManager, bottomSheetFragment.tag)
+    }
+
+    private fun openDomainGroups() {
+        startActivity(Intent(requireContext(), DomainGroupsActivity::class.java))
+    }
+
+    private fun openCustomDomainRules() {
+        // default RULES (APP_SPECIFIC_RULES) filters CustomDomainFragment by uid and shows the
+        // add-fab, which is what we want for managing universal (UID_EVERYBODY) domain rules
+        val intent = Intent(requireContext(), CustomRulesActivity::class.java)
+        intent.putExtra(
+            Constants.VIEW_PAGER_SCREEN_TO_LOAD,
+            CustomRulesActivity.Tabs.DOMAIN_RULES.screen
+        )
+        intent.putExtra(Constants.INTENT_UID, Constants.UID_EVERYBODY)
+        startActivity(intent)
     }
 
     private fun invokeRethinkActivity(type: ConfigureRethinkBasicActivity.FragmentLoader) {

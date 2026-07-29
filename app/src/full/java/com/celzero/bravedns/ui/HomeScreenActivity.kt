@@ -742,7 +742,7 @@ class HomeScreenActivity : BaseActivity(R.layout.activity_home_screen) {
 
                     when {
                         currentId == homeId -> {
-                            finish()
+                            moveTaskToBack(true)
                         }
                         currentId == R.id.rethinkPlusDashboardFragment -> {
                             val btmNavView = findViewById<BottomNavigationView>(R.id.nav_view)

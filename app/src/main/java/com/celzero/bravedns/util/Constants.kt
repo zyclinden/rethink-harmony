@@ -329,10 +329,9 @@ class Constants {
         val DEFAULT_DNS_LIST =
             listOf(
                 DefaultDnsServer(0, "System", "", "None"),
-                DefaultDnsServer(1, "Rethink", "https://zero.rethinkdns.com/dns-query", "DoH"),
-                DefaultDnsServer(2, "Google", "https://dns.google/dns-query", "DoH"),
-                DefaultDnsServer(3, "Cloudflare", "https://cloudflare-dns.com/dns-query", "DoH"),
-                DefaultDnsServer(4, "Quad9", "https://dns.quad9.net/dns-query", "DoH")
+                DefaultDnsServer(1, "AliDNS", "https://dns.alidns.com/dns-query", "DoH"),
+                DefaultDnsServer(2, "DNSPod", "https://doh.pub/dns-query", "DoH"),
+                DefaultDnsServer(3, "360DNS", "https://doh.360.cn/dns-query", "DoH")
             )
 
         // pcap folder name
@@ -368,24 +367,22 @@ class Constants {
 
         val ip4probes =
             listOf(
-                "216.239.32.27", // google org
-                "104.16.132.229", // cloudflare
+                "223.5.5.5", // AliDNS
+                "119.29.29.29", // DNSPod
             )
 
 
         val ip6probes =
             listOf(
-                "2001:4860:4802:32::1b", // google org
-                "2606:4700::6810:84e5", // cloudflare
+                "2400:3200::1", // AliDNS
+                "2400:3200:baba::1", // AliDNS
             )
 
-        // URLs to check IPv4 and IPv6 connectivity
-        // a service to check IPv4 connectivity
-        val urlV4probes = listOf("https://www.ietf.org#ipv4",
-            "https://letsencrypt.org#ipv4")
+        // URLs to check IPv4 and IPv6 connectivity (China-reachable)
+        val urlV4probes = listOf("https://www.baidu.com#ipv4",
+            "https://www.qq.com#ipv4")
 
-        // a service to check IPv6 connectivity
-        val urlV6probes = listOf("https://www.gnu.org#ipv6",
-            " https://www.mozilla.org#ipv6")
+        val urlV6probes = listOf("https://www.baidu.com#ipv6",
+            "https://www.qq.com#ipv6")
     }
 }

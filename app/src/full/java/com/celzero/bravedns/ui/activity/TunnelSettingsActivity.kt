@@ -1254,8 +1254,8 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
                         appConfig.enableRethinkDnsPlus()
                     }
                     CheckType.BOOTSTRAP_DNS -> {
-                        // set rethink as the bootstrap dns
-                        persistentState.defaultDnsUrl = Constants.DEFAULT_DNS_LIST[1].url
+                        // reset bootstrap dns to System (empty url), matching the app's new default
+                        persistentState.defaultDnsUrl = Constants.DEFAULT_DNS_LIST[0].url
                     }
                     CheckType.DNS_PROXY -> {
                         appConfig.enableRethinkDnsPlus()

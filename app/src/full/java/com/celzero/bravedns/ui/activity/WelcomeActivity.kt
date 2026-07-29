@@ -35,6 +35,7 @@ import androidx.viewpager2.widget.ViewPager2
 import by.kirich1409.viewbindingdelegate.viewBinding
 import com.celzero.bravedns.R
 import com.celzero.bravedns.databinding.ActivityWelcomeBinding
+import com.celzero.bravedns.service.AppLockManager
 import com.celzero.bravedns.service.PersistentState
 import com.celzero.bravedns.ui.BaseActivity
 import com.celzero.bravedns.ui.HomeScreenActivity
@@ -52,6 +53,7 @@ class WelcomeActivity : BaseActivity(R.layout.activity_welcome) {
         R.layout.welcome_slide4
     )
     private val persistentState by inject<PersistentState>()
+    private val appLockManager by inject<AppLockManager>()
     private lateinit var dots: Array<View>
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -152,7 +154,11 @@ class WelcomeActivity : BaseActivity(R.layout.activity_welcome) {
 
     private fun launchHomeScreen() {
         persistentState.firstTimeLaunch = false
-        val intent = Intent(this, HomeScreenActivity::class.java)
+        val intent = if (!appLockManager.isSet()) {
+            Intent(this, AppLockSetupActivity::class.java)
+        } else {
+            Intent(this, HomeScreenActivity::class.java)
+        }
         intent.setPackage(this.packageName)
         startActivity(intent)
         finish()

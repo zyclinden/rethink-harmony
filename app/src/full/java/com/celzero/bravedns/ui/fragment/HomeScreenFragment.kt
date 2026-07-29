@@ -59,6 +59,7 @@ import com.celzero.bravedns.net.doh.Transaction
 import com.celzero.bravedns.rpnproxy.RpnProxyManager
 import com.celzero.bravedns.rpnproxy.RpnProxyManager.AUTO_SERVER_ID
 import com.celzero.bravedns.scheduler.WorkScheduler
+import com.celzero.bravedns.service.AppLockManager
 import com.celzero.bravedns.service.DomainRulesManager
 import com.celzero.bravedns.service.EventLogger
 import com.celzero.bravedns.service.FirewallManager
@@ -71,6 +72,7 @@ import com.celzero.bravedns.service.WireguardManager.WG_UPTIME_THRESHOLD
 import com.celzero.bravedns.sponsor.repository.SponsorRepository
 import com.celzero.bravedns.ui.activity.AlertsActivity
 import com.celzero.bravedns.ui.activity.AppInfoActivity
+import com.celzero.bravedns.ui.activity.AppLockActivity
 import com.celzero.bravedns.ui.activity.AppListActivity
 import com.celzero.bravedns.ui.activity.ConfigureRethinkBasicActivity
 import com.celzero.bravedns.ui.activity.ConfigureRethinkBasicActivity.Companion.RETHINK_BLOCKLIST_NAME
@@ -88,7 +90,7 @@ import com.celzero.bravedns.ui.tour.GuidedTourManager
 import com.celzero.bravedns.ui.tour.TourOverlayController
 import com.celzero.bravedns.util.Constants
 import com.celzero.bravedns.util.Constants.Companion.RETHINKDNS_SPONSOR_LINK
-import com.celzero.bravedns.util.NotificationActionType
+import com.celzero.bravedns.util.HarmonyUtils
 import com.celzero.bravedns.util.UIUtils
 import com.celzero.bravedns.util.UIUtils.htmlToSpannedText
 import com.celzero.bravedns.util.UIUtils.openNetworkSettings
@@ -128,12 +130,17 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
     private val workScheduler by inject<WorkScheduler>()
     private val eventLogger by inject<EventLogger>()
     private val sponsorRepository by inject<SponsorRepository>()
+    private val appLockManager by inject<AppLockManager>()
 
     private var isVpnActivated: Boolean = false
 
     private lateinit var themeNames: Array<String>
     private lateinit var startForResult: ActivityResultLauncher<Intent>
     private lateinit var notificationPermissionResult: ActivityResultLauncher<String>
+    private lateinit var appLockVerifyResult: ActivityResultLauncher<Intent>
+
+    // action to run once the user has verified the app-lock PIN, see [launchAppLockVerify]
+    private var pendingLockGatedAction: (() -> Unit)? = null
 
     private val batteryPermissionHelper = BatteryPermissionHelper.getInstance()
 
@@ -530,6 +537,14 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
     }
 
     private fun handlePause() {
+        if (appLockManager.isSet()) {
+            launchAppLockVerify { performPause() }
+            return
+        }
+        performPause()
+    }
+
+    private fun performPause() {
         if (!VpnController.hasTunnel()) {
             showToastUiCentered(
                 requireContext(),
@@ -540,8 +555,16 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
         }
 
         VpnController.pauseApp()
-        persistentState.notificationActionType = NotificationActionType.PAUSE_STOP.action
         openPauseActivity()
+    }
+
+    // gate [action] behind the app-lock PIN screen when a password has been configured; starting
+    // the VPN does not require this, but stopping/pausing it does (see TASK 6)
+    private fun launchAppLockVerify(action: () -> Unit) {
+        pendingLockGatedAction = action
+        val intent = Intent(requireContext(), AppLockActivity::class.java)
+        intent.putExtra(AppLockActivity.EXTRA_VERIFY_ONLY, true)
+        appLockVerifyResult.launch(intent)
     }
 
     private fun openPauseActivity() {
@@ -1517,7 +1540,13 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
         builder.setCancelable(false)
         builder.setPositiveButton(R.string.lbl_proceed) { _, _ ->
             Logger.v(LOG_TAG_UI, "launch battery optimization settings")
-            batteryPermissionHelper.getPermission(requireContext(), open = true, newTask = true)
+            if (HarmonyUtils.isHarmonyOrHuawei()) {
+                // on HarmonyOS/EMUI, the vendor's autostart / app-launch-management screen
+                // matters more than the stock battery-optimization exemption
+                HarmonyUtils.openAutostartSettings(requireContext())
+            } else {
+                batteryPermissionHelper.getPermission(requireContext(), open = true, newTask = true)
+            }
         }
 
         builder.setNegativeButton(R.string.lbl_dismiss) { _, _ ->
@@ -1947,6 +1976,14 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
     }
 
     private fun stopVpnService() {
+        if (appLockManager.isSet()) {
+            launchAppLockVerify { performStopVpnService() }
+            return
+        }
+        performStopVpnService()
+    }
+
+    private fun performStopVpnService() {
         VpnController.stop("home", requireContext())
     }
 
@@ -2094,6 +2131,16 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
                     else -> {
                         stopVpnService()
                     }
+                }
+            }
+
+        // Sets up the app-lock PIN verification launcher used to gate stop/pause actions.
+        appLockVerifyResult =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult ->
+                val action = pendingLockGatedAction
+                pendingLockGatedAction = null
+                if (result.resultCode == Activity.RESULT_OK) {
+                    action?.invoke()
                 }
             }
 

@@ -42,12 +42,15 @@ class WorkScheduler(val context: Context) {
         const val BLOCKLIST_UPDATE_CHECK_JOB_TAG = "ScheduledBlocklistUpdateCheckJob"
         const val DATA_USAGE_JOB_TAG = "ScheduledDataUsageJob"
         const val CONSOLE_LOG_SAVE_JOB_TAG = "ConsoleLogSaveJob"
+        const val VPN_GUARD_JOB_TAG = "ScheduledVpnGuardJob"
 
         const val APP_EXIT_INFO_JOB_TIME_INTERVAL_DAYS: Long = 7
         const val PURGE_LOGS_TIME_INTERVAL_HOURS: Long = 4
         const val PURGE_CONSOLE_LOGS_TIME_INTERVAL_HOURS: Long = 3
         const val BLOCKLIST_UPDATE_CHECK_INTERVAL_DAYS: Long = 3
         const val DATA_USAGE_TIME_INTERVAL_MINS: Long = 20
+        // WorkManager enforces a 15 minute floor on periodic jobs
+        const val VPN_GUARD_JOB_INTERVAL_MINS: Long = 15
 
         fun isWorkRunning(context: Context, tag: String): Boolean {
             val instance = WorkManager.getInstance(context)
@@ -218,6 +221,27 @@ class WorkScheduler(val context: Context) {
             .enqueueUniquePeriodicWork(
                 DATA_USAGE_JOB_TAG,
                 ExistingPeriodicWorkPolicy.REPLACE,
+                workRequest
+            )
+    }
+
+    // periodic safety-net that restarts the vpn if it should be active but isn't, see
+    // VpnGuardWorker
+    fun scheduleVpnGuardJob() {
+        Logger.i(LOG_TAG_SCHEDULER, "Vpn guard job scheduled")
+        val workRequest =
+            PeriodicWorkRequest.Builder(
+                VpnGuardWorker::class.java,
+                VPN_GUARD_JOB_INTERVAL_MINS,
+                TimeUnit.MINUTES
+            )
+                .addTag(VPN_GUARD_JOB_TAG)
+                .build()
+
+        WorkManager.getInstance(context.applicationContext)
+            .enqueueUniquePeriodicWork(
+                VPN_GUARD_JOB_TAG,
+                ExistingPeriodicWorkPolicy.KEEP,
                 workRequest
             )
     }
