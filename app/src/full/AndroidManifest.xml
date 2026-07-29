@@ -89,6 +89,9 @@
             android:name=".ui.activity.DomainGroupsActivity"
             android:finishOnTaskLaunch="true" />
         <activity
+            android:name=".ui.activity.RelatedDomainsActivity"
+            android:finishOnTaskLaunch="true" />
+        <activity
             android:name=".ui.activity.ConfigureRethinkBasicActivity"
             android:finishOnTaskLaunch="true" />
         <activity

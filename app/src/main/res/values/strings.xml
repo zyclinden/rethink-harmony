@@ -865,6 +865,20 @@
     <string name="dg_copy" translatable="true">Copy</string>
     <string name="dg_load_failed" translatable="true">Could not read the bundled domain groups</string>
 
+    <string name="rd_title" translatable="true">Related domains</string>
+    <string name="rd_desc" translatable="true">Candidates from recent DNS logs that look related to your enabled domain groups. Nothing is blocked until you confirm.</string>
+    <string name="rd_open_from_groups" translatable="true">Discover related domains</string>
+    <string name="rd_scanning" translatable="true">Scanning DNS logs…</string>
+    <string name="rd_empty" translatable="true">No related candidates found. Browse the blocked apps a bit, then scan again.</string>
+    <string name="rd_found" translatable="true">%1$d candidates — select domains to block</string>
+    <string name="rd_refresh" translatable="true">Scan again</string>
+    <string name="rd_select_all" translatable="true">Select all</string>
+    <string name="rd_deselect_all" translatable="true">Clear selection</string>
+    <string name="rd_block_selected" translatable="true">Block selected</string>
+    <string name="rd_block_selected_n" translatable="true">Block selected (%1$d)</string>
+    <string name="rd_blocked_toast" translatable="true">Added %1$d block rules</string>
+    <string name="rd_item_meta" translatable="true">score %1$d · %2$d hits · %3$s</string>
+
     <string name="dc_dns_website_heading" translatable="true">Show website icon in DNS logs (experimental)</string>
     <string name="dc_dns_website_desc" translatable="true">Fetches website icons from <i>nextdns.io</i> and <i>duckduckgo.com</i>. Consumes up to 350 mb in disk space</string>
 

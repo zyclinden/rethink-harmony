@@ -15,6 +15,7 @@
  */
 package com.celzero.bravedns.ui.activity
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
@@ -67,6 +68,9 @@ class DomainGroupsActivity : BaseActivity(R.layout.activity_domain_groups) {
             )
         b.dgRecycler.layoutManager = LinearLayoutManager(this)
         b.dgRecycler.adapter = adapter
+        b.dgDiscover.setOnClickListener {
+            startActivity(Intent(this, RelatedDomainsActivity::class.java))
+        }
 
         refresh()
     }
